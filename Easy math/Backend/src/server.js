@@ -15,7 +15,7 @@ app.use((req, res, next) => {
   }
   if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
@@ -37,14 +37,17 @@ app.use((error, _req, res, _next) => {
 });
 
 await connectDatabase();
-const server = app.listen(port, "127.0.0.1", () => {
-  console.log(`MathMind API listening at http://127.0.0.1:${port} (database: ${databaseStatus()})`);
-});
 
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => {
-    server.close(() => process.exit(0));
+if (!process.env.VERCEL) {
+  const server = app.listen(port, "127.0.0.1", () => {
+    console.log(`MathMind API listening at http://127.0.0.1:${port} (database: ${databaseStatus()})`);
   });
+
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.on(signal, () => {
+      server.close(() => process.exit(0));
+    });
+  }
 }
 
 export { app };
