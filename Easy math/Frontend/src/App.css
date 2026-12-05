@@ -1507,14 +1507,114 @@ html[data-theme='dark'] .pw-rules span.ok {
 }
 
 .admin-prob-list li {
+  align-items: center;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: row;
+  font-size: 12px;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 10px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.admin-prob-list li:hover {
+  border-color: rgba(124, 58, 237, 0.45);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.08);
+}
+
+.admin-prob-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-prob-view-btn {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  opacity: 0;
+  padding: 4px 10px;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.admin-prob-list li:hover .admin-prob-view-btn,
+.admin-prob-list li:focus-within .admin-prob-view-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .admin-prob-view-btn {
+    opacity: 1;
+  }
+}
+
+.admin-modal-card {
+  max-width: 680px;
+  padding: 20px;
+  width: 100%;
+}
+
+.admin-modal-body {
   display: flex;
   flex-direction: column;
-  font-size: 12px;
-  gap: 2px;
+  gap: 14px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.admin-modal-meta {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-modal-box {
+  background: var(--surface-soft, rgba(124, 58, 237, 0.04));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  word-break: break-word;
+}
+
+.admin-modal-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.admin-modal-steps li {
+  background: var(--surface-soft, rgba(124, 58, 237, 0.03));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
   padding: 8px 10px;
+}
+
+.admin-modal-answer {
+  background: rgba(124, 58, 237, 0.08);
+  border: 1px solid rgba(124, 58, 237, 0.25);
+  border-radius: 10px;
+  color: var(--purple);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 12px;
 }
 
 .admin-prob-q {

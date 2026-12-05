@@ -256,7 +256,7 @@ export async function getAdminOverview() {
   const [users, problems, solutions] = await Promise.all([
     User.find({ role: { $ne: "admin" } }).select("name email role guestCode createdAt").sort({ createdAt: -1 }).lean(),
     Problem.find({}).sort({ createdAt: -1 }).limit(300).lean(),
-    Solution.find({}).select("problemId finalAnswer method").lean(),
+    Solution.find({}).select("problemId finalAnswer method steps assumptions verification model").lean(),
   ]);
 
   const solByProb = new Map(solutions.map((s) => [s.problemId.toString(), s]));
@@ -268,9 +268,15 @@ export async function getAdminOverview() {
     probsByUser.get(uid).push({
       _id: p._id.toString(),
       problem: p.normalizedProblem || p.originalInput,
+      originalInput: p.originalInput,
       inputType: p.inputType,
       status: p.status,
       finalAnswer: sol?.finalAnswer || "",
+      method: sol?.method || "",
+      steps: sol?.steps || [],
+      assumptions: sol?.assumptions || [],
+      verification: sol?.verification || null,
+      model: sol?.model || "",
       createdAt: p.createdAt,
     });
   }
