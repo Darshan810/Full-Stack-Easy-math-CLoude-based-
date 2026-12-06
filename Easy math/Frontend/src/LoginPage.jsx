@@ -17,6 +17,7 @@ export function LoginPage({ apiBase, theme, setTheme, onSuccess }) {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showGuestModal, setShowGuestModal] = useState(false)
 
   const checks = passwordChecks(password)
   const passwordStrong = checks.length && checks.upper && checks.lower && checks.digit
@@ -171,7 +172,7 @@ export function LoginPage({ apiBase, theme, setTheme, onSuccess }) {
 
           <div className="or-divider"><span>or</span></div>
 
-          <button type="button" className="guest-btn" onClick={handleGuest} disabled={loading}>
+          <button type="button" className="guest-btn" onClick={() => setShowGuestModal(true)} disabled={loading}>
             🕵️ Login as Guest
           </button>
 
@@ -194,6 +195,45 @@ export function LoginPage({ apiBase, theme, setTheme, onSuccess }) {
           </strong>
         </p>
       </div>
+
+      {showGuestModal && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Temporary Guest Session"
+          onClick={() => !loading && setShowGuestModal(false)}
+        >
+          <div className="modal-card admin-confirm-card" onClick={(event) => event.stopPropagation()}>
+            <h3 style={{ margin: 0 }}>🕵️ Temporary Guest Account</h3>
+            <p className="muted-copy" style={{ margin: 0 }}>
+              Guest sessions are temporary — your solved problems and history will <strong>not</strong> be stored once you log out or close this window.
+            </p>
+            <div className="admin-confirm-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={loading}
+                onClick={() => setShowGuestModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="solve-cta"
+                style={{ padding: '8px 16px', fontSize: '13px' }}
+                disabled={loading}
+                onClick={async () => {
+                  await handleGuest()
+                  setShowGuestModal(false)
+                }}
+              >
+                {loading ? 'Starting…' : 'Continue as Guest →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

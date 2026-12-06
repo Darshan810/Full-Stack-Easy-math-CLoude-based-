@@ -5,7 +5,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { databaseReady, databaseStatus } from "../database.js";
 import { CloudModelError, finalReviewWithCloud, understandInput } from "../services/cloud-model.js";
-import { loginAsGuest, loginUser, registerUser, requireAdmin, requireAuth } from "../services/auth.js";
+import { loginAsGuest, loginUser, registerUser, requireAdmin, requireAuth, verifyToken } from "../services/auth.js";
 import {
   deleteHistoryItem,
   deleteProblemByAdmin,
@@ -92,6 +92,19 @@ router.post("/auth/login", async (req, res) => {
 router.post("/auth/guest", async (_req, res) => {
   const result = await loginAsGuest();
   return res.status(201).json(result);
+});
+
+router.post("/auth/guest-cleanup", async (req, res) => {
+  const authHeader = req.headers.authorization || "";
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const queryToken = typeof req.query.token === "string" ? req.query.token.trim() : "";
+  const bodyToken = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+  const decoded = verifyToken(bearer || queryToken || bodyToken);
+  if (!decoded || decoded.role !== "guest") {
+    return res.json({ cleaned: false });
+  }
+  const result = await deleteUserAccount(decoded.userId);
+  return res.json({ cleaned: result.deleted, deletedProblems: result.deletedProblems });
 });
 
 router.get("/auth/me", requireAuth, (req, res) => {

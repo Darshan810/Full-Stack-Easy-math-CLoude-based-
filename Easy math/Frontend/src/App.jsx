@@ -111,7 +111,13 @@ function App() {
     setHistoryItems([])
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    if (authUser?.role === 'guest' && authToken) {
+      await fetch(`${API_BASE}/api/auth/guest-cleanup`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+      }).catch(() => {})
+    }
     window.localStorage.removeItem('easy-math-token')
     window.localStorage.removeItem('easy-math-user-obj')
     setAuthToken('')
@@ -120,6 +126,22 @@ function App() {
     setHistoryItems([])
     setActiveNav('home')
   }
+
+  useEffect(() => {
+    if (authUser?.role !== 'guest' || !authToken) return undefined
+    const cleanupGuest = () => {
+      const url = `${API_BASE}/api/auth/guest-cleanup?token=${encodeURIComponent(authToken)}`
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url)
+      } else {
+        fetch(url, { method: 'POST', keepalive: true }).catch(() => {})
+      }
+      window.localStorage.removeItem('easy-math-token')
+      window.localStorage.removeItem('easy-math-user-obj')
+    }
+    window.addEventListener('pagehide', cleanupGuest)
+    return () => window.removeEventListener('pagehide', cleanupGuest)
+  }, [authUser, authToken])
 
   const refreshHealth = useCallback(async () => {
     setHealthLoading(true)
