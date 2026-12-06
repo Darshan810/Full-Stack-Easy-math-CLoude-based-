@@ -295,3 +295,36 @@ export async function getAdminOverview() {
     })),
   };
 }
+
+export async function deleteUserAccount(rawUserId) {
+  if (!databaseReady() || !rawUserId || !mongoose.isValidObjectId(rawUserId)) {
+    return { deleted: false, deletedProblems: 0 };
+  }
+  const userId = new mongoose.Types.ObjectId(rawUserId);
+  const problems = await Problem.find({ userId }).select("_id").lean();
+  const problemIds = problems.map((p) => p._id);
+
+  const [userRes] = await Promise.all([
+    User.deleteOne({ _id: userId, role: { $ne: "admin" } }),
+    Problem.deleteMany({ userId }),
+    problemIds.length > 0 ? Solution.deleteMany({ problemId: { $in: problemIds } }) : Promise.resolve(),
+    Visualization.deleteMany({ userId }),
+    ImageAsset.deleteMany({ userId }),
+    DraftCheckpoint.deleteMany({ userId }),
+  ]);
+
+  return { deleted: userRes.deletedCount > 0, deletedProblems: problemIds.length };
+}
+
+export async function deleteProblemByAdmin(problemId) {
+  if (!databaseReady() || !problemId || !mongoose.isValidObjectId(problemId)) return false;
+  const problem = await Problem.findByIdAndDelete(problemId);
+  if (!problem) return false;
+  await Promise.all([
+    Solution.deleteOne({ problemId: problem._id }),
+    Visualization.deleteMany({ problemId: problem._id }),
+    ImageAsset.deleteMany({ problemId: problem._id }),
+    DraftCheckpoint.deleteOne({ problemId: problem._id }),
+  ]);
+  return true;
+}

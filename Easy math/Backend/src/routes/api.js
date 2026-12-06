@@ -8,6 +8,8 @@ import { CloudModelError, finalReviewWithCloud, understandInput } from "../servi
 import { loginAsGuest, loginUser, registerUser, requireAdmin, requireAuth } from "../services/auth.js";
 import {
   deleteHistoryItem,
+  deleteProblemByAdmin,
+  deleteUserAccount,
   ensureProblemRecord,
   getAdminOverview,
   getDraftCheckpoint,
@@ -100,6 +102,22 @@ router.get("/admin/overview", requireAdmin, async (_req, res) => {
   if (!databaseReady()) return databaseUnavailable(res);
   const overview = await getAdminOverview();
   return res.json(overview);
+});
+
+router.delete("/admin/users/:id", requireAdmin, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid user ID." });
+  if (!databaseReady()) return databaseUnavailable(res);
+  const result = await deleteUserAccount(req.params.id);
+  if (!result.deleted) return res.status(404).json({ error: "User account not found." });
+  return res.json(result);
+});
+
+router.delete("/admin/problems/:id", requireAdmin, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid problem ID." });
+  if (!databaseReady()) return databaseUnavailable(res);
+  const deleted = await deleteProblemByAdmin(req.params.id);
+  if (!deleted) return res.status(404).json({ error: "Problem not found." });
+  return res.json({ deleted: true });
 });
 
 router.get("/health", async (_req, res) => {

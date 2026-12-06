@@ -6,15 +6,70 @@ export function AdminPanel({ apiBase, token }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedEntry, setSelectedEntry] = useState(null)
+  const [busyId, setBusyId] = useState('')
+  const [confirmTarget, setConfirmTarget] = useState(null)
 
   useEffect(() => {
-    if (!selectedEntry) return undefined
+    if (!selectedEntry && !confirmTarget) return undefined
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setSelectedEntry(null)
+      if (event.key === 'Escape') {
+        if (confirmTarget) setConfirmTarget(null)
+        else setSelectedEntry(null)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedEntry])
+  }, [selectedEntry, confirmTarget])
+
+  async function handleConfirmDelete() {
+    if (!confirmTarget) return
+    const { type, id } = confirmTarget
+    setBusyId(id)
+    setError('')
+    try {
+      const endpoint = type === 'user' ? `/api/admin/users/${id}` : `/api/admin/problems/${id}`
+      const response = await fetch(`${apiBase}${endpoint}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(payload.error || 'Delete failed.')
+
+      setData((prev) => {
+        if (!prev) return prev
+        if (type === 'user') {
+          const targetUser = prev.users.find((u) => u._id === id)
+          const removedCount = targetUser?.problems?.length || 0
+          return {
+            ...prev,
+            totalUsers: Math.max(0, prev.totalUsers - 1),
+            totalProblems: Math.max(0, prev.totalProblems - removedCount),
+            users: prev.users.filter((u) => u._id !== id),
+          }
+        }
+        return {
+          ...prev,
+          totalProblems: Math.max(0, prev.totalProblems - 1),
+          users: prev.users.map((u) => ({
+            ...u,
+            problems: u.problems.filter((p) => p._id !== id),
+          })),
+        }
+      })
+
+      if (type === 'problem' && selectedEntry?.problem?._id === id) {
+        setSelectedEntry(null)
+      }
+      if (type === 'user' && selectedEntry?.user?._id === id) {
+        setSelectedEntry(null)
+      }
+      setConfirmTarget(null)
+    } catch (err) {
+      setError(err.message || 'Could not delete record.')
+    } finally {
+      setBusyId('')
+    }
+  }
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -90,7 +145,21 @@ export function AdminPanel({ apiBase, token }) {
                     <strong>{u.name}</strong>
                     <span className="admin-user-email">{u.email}</span>
                   </div>
-                  <span className="mode-badge">{u.role === 'guest' ? `Guest (${u.guestCode || u.name})` : 'Gmail User'} · {u.problems.length} solved</span>
+                  <div className="admin-user-actions">
+                    <span className="mode-badge">{u.role === 'guest' ? `Guest (${u.guestCode || u.name})` : 'Gmail User'} · {u.problems.length} solved</span>
+                    <button
+                      type="button"
+                      className="secondary-button admin-danger-btn"
+                      disabled={busyId === u._id}
+                      onClick={() => setConfirmTarget({
+                        type: 'user',
+                        id: u._id,
+                        label: `${u.name} (${u.email}) and ${u.problems.length} solved problem(s)`,
+                      })}
+                    >
+                      {busyId === u._id ? 'Deleting…' : 'Delete Account'}
+                    </button>
+                  </div>
                 </div>
                 {u.problems.length > 0 ? (
                   <ul className="admin-prob-list">
@@ -100,16 +169,33 @@ export function AdminPanel({ apiBase, token }) {
                           <span className="admin-prob-q">{p.problem}</span>
                           {p.finalAnswer && <span className="admin-prob-a">→ {p.finalAnswer}</span>}
                         </div>
-                        <button
-                          type="button"
-                          className="secondary-button admin-prob-view-btn"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            setSelectedEntry({ user: u, problem: p })
-                          }}
-                        >
-                          View
-                        </button>
+                        <div className="admin-prob-actions">
+                          <button
+                            type="button"
+                            className="secondary-button admin-prob-view-btn"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setSelectedEntry({ user: u, problem: p })
+                            }}
+                          >
+                            View
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary-button admin-prob-view-btn admin-danger-btn"
+                            disabled={busyId === p._id}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setConfirmTarget({
+                                type: 'problem',
+                                id: p._id,
+                                label: p.problem.slice(0, 80),
+                              })
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -213,6 +299,43 @@ export function AdminPanel({ apiBase, token }) {
               <p className="muted-copy" style={{ margin: 0, fontSize: '11px' }}>
                 MongoDB ID: {selectedEntry.problem._id}
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmTarget && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Delete"
+          onClick={() => !busyId && setConfirmTarget(null)}
+        >
+          <div className="modal-card admin-confirm-card" onClick={(event) => event.stopPropagation()}>
+            <h3 style={{ margin: 0 }}>
+              {confirmTarget.type === 'user' ? 'Delete Account?' : 'Delete Solved Problem?'}
+            </h3>
+            <p className="muted-copy" style={{ margin: 0 }}>
+              This will permanently remove <strong>{confirmTarget.label}</strong> from MongoDB.
+            </p>
+            <div className="admin-confirm-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={Boolean(busyId)}
+                onClick={() => setConfirmTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="secondary-button admin-danger-btn"
+                disabled={Boolean(busyId)}
+                onClick={handleConfirmDelete}
+              >
+                {busyId ? 'Deleting…' : 'Confirm Delete'}
+              </button>
             </div>
           </div>
         </div>

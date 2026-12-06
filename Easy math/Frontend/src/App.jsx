@@ -686,14 +686,33 @@ function App() {
                       <span className="char-counter">{problem.length} / 4,000</span>
                     </div>
 
-                    <textarea
-                      id="problem-input"
-                      value={problem}
-                      onChange={(event) => setProblem(event.target.value)}
-                      placeholder="Type a problem, paste a screenshot (Ctrl+V), or drop up to 3 images..."
-                      rows={4}
-                      maxLength={4000}
-                    />
+                    <div className="prompt-box-wrap">
+                      <textarea
+                        id="problem-input"
+                        value={problem}
+                        onChange={(event) => setProblem(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' && !event.shiftKey) {
+                            event.preventDefault()
+                            if (!isSubmitting && (problem.trim() || images.length > 0)) {
+                              submitProblem(event)
+                            }
+                          }
+                        }}
+                        placeholder="Type a problem, paste a screenshot (Ctrl+V), or drop up to 3 images..."
+                        rows={4}
+                        maxLength={4000}
+                      />
+                      <button
+                        type="submit"
+                        className="prompt-send-btn"
+                        aria-label="Solve problem"
+                        title="Solve (Enter) · New line (Shift+Enter)"
+                        disabled={isSubmitting || (!problem.trim() && images.length === 0)}
+                      >
+                        {isSubmitting ? <span className="spinner" /> : '↑'}
+                      </button>
+                    </div>
 
                     {images.length > 0 && (
                       <div className="image-grid">
