@@ -282,6 +282,10 @@ html[data-theme='dark'] .service-missing { color: #f0cd83; }
   padding: 14px 28px 34px;
 }
 
+.content-grid.is-single-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .center-stage {
   display: flex;
   flex-direction: column;
@@ -903,6 +907,8 @@ html[data-theme='dark'] .v-pass {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  overflow: hidden;
   padding: 18px;
 }
 
@@ -921,8 +927,10 @@ html[data-theme='dark'] .v-pass {
 .history-full-list {
   display: grid;
   gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
   list-style: none;
   margin: 0;
+  min-width: 0;
   padding: 0;
 }
 
@@ -935,6 +943,8 @@ html[data-theme='dark'] .v-pass {
   display: flex;
   gap: 10px;
   justify-content: space-between;
+  min-width: 0;
+  overflow: hidden;
   padding: 10px 12px;
 }
 
@@ -968,6 +978,7 @@ html[data-theme='dark'] .v-pass {
   border-radius: 8px;
   color: #fff;
   cursor: pointer;
+  flex-shrink: 0;
   font-size: 11px;
   font-weight: 650;
   padding: 6px 11px;

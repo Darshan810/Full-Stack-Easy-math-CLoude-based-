@@ -646,7 +646,7 @@ function App() {
           </div>
         </header>
 
-        <div className="content-grid">
+        <div className={`content-grid ${activeNav === 'history' ? 'is-single-col' : ''}`}>
           <main className="center-stage">
             <p className="prototype-banner">
               <strong>
@@ -901,36 +901,38 @@ function App() {
             )}
           </main>
 
-          <aside className="right-history-rail" aria-label="Recent history">
-            <div className="right-rail-head">
-              <strong>◷ History</strong>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  setActiveNav('history')
-                  fetchHistory()
-                }}
-              >
-                View All →
-              </button>
-            </div>
-            {historyItems.length === 0 ? (
-              <p className="muted-copy">Solved problems appear here once MongoDB is connected.</p>
-            ) : (
-              <ul className="mini-history-list">
-                {historyItems.slice(0, 5).map((item) => (
-                  <li key={item._id} className="mini-history-item">
-                    <div className="mini-history-body">
-                      <strong>{item.normalizedProblem || item.originalInput}</strong>
-                      <span>{relativeTime(item.createdAt)}</span>
-                    </div>
-                    <button type="button" className="mini-load-btn" onClick={() => openHistoryItem(item._id)}>Load</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </aside>
+          {activeNav !== 'history' && (
+            <aside className="right-history-rail" aria-label="Recent history">
+              <div className="right-rail-head">
+                <strong>◷ History</strong>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    setActiveNav('history')
+                    fetchHistory()
+                  }}
+                >
+                  View All →
+                </button>
+              </div>
+              {historyItems.length === 0 ? (
+                <p className="muted-copy">Solved problems appear here once MongoDB is connected.</p>
+              ) : (
+                <ul className="mini-history-list">
+                  {historyItems.slice(0, 5).map((item) => (
+                    <li key={item._id} className="mini-history-item">
+                      <div className="mini-history-body">
+                        <strong>{item.normalizedProblem || item.originalInput}</strong>
+                        <span>{relativeTime(item.createdAt)}</span>
+                      </div>
+                      <button type="button" className="mini-load-btn" onClick={() => openHistoryItem(item._id)}>Load</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </aside>
+          )}
         </div>
       </div>
 
